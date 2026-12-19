@@ -1,4 +1,4 @@
-name: Publish v1.0
+name: Publish the v1.0 player guide
 on:
   push:
     branches: [main]
@@ -6,29 +6,22 @@ on:
 permissions:
   contents: write
 jobs:
-  release:
-    if: github.repository == 'ryene11/TR2013-Toolkit' && github.event.before == '86954efde0793b16eaf5149aade10a7bf5a6ac7c'
+  readme:
+    if: github.repository == 'ryene11/TR2013-Toolkit' && github.event.before == 'ea2bc4fce2d753703c40248c30c0facf6625243c'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify and publish the tested archive
+      - name: Publish the Codex-authored README with verified release links
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api -H 'Accept: application/vnd.github.raw+json' \
-            repos/ryene11/TR2013-Toolkit/git/blobs/7b3a4713a7e74ad340d8294769fe5c64d39c63a5 > TR2013-Toolkit.zip
-          echo 'a0ab49b58c4f3bcbc34db66339c82103843af0c8bd4bbf263bcb482f0445b916  TR2013-Toolkit.zip' | sha256sum --check -
-          cat > notes.md <<'NOTES'
-          适用于 Windows 10 / 11 上的 Steam 838 版《古墓丽影》。
-          
-          简体界面和字幕，减少走路时的镜头晃动和自动转向，关闭动态模糊，视野增加 10%。改用普通头发以减轻显卡负担。
-          
-          1. 退出游戏，下载下方的 **TR2013-Toolkit.zip**。
-          2. 解压后把整个 `TR2013-Toolkit` 文件夹放到 `TombRaider.exe` 旁边。
-          3. 双击文件夹里的 `TR2013.cmd`，首次运行会备份并开启全部优化。
-          
-          再次运行可按 **1–4** 单独切换，按 **R** 还原。请保留 `TR2013-Local` 备份。
-          NOTES
-          gh release create v1.0 TR2013-Toolkit.zip --repo ryene11/TR2013-Toolkit \
-            --target 86954efde0793b16eaf5149aade10a7bf5a6ac7c --title '古墓丽影 2013 一键优化 v1.0' --notes-file notes.md
+          repo='repos/ryene11/TR2013-Toolkit'
+          blob='88283a5ebd82b82359f01cd01209442b3b5d7a0c'
+          gh api -H 'Accept: application/vnd.github.raw+json' "$repo/git/blobs/$blob" > README.md
+          test "$(git hash-object README.md)" = "$blob"
+          gh api --method PUT "$repo/contents/README.md" \
+            -f branch=main -f sha=31c5e77564854cee19195ca02fc21ed0e8bd19be \
+            -f 'author[name]=Codex' -f 'author[email]=267193182+codex@users.noreply.github.com' \
+            -f message='补充 v1.0 下载、安装和按需还原说明' \
+            -f content="$(base64 -w0 README.md)" --jq '.commit.sha'
